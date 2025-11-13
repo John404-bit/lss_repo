@@ -1,34 +1,41 @@
 #include <Arduino.h>
-#include "motion.h"
-#include "lyssensor.h"
+#include "microcontroller.h"
 #include "lysregulering.h"
+#include "lyssensor.h"
+#include "motion.h"
+#include "lys.h"
 
+ Microcontroller::Microcontroller(int motionPin, int lightPin, int luxPin, int pwmPin): 
+ light(lightPin), 
+ motionsensor(motionPin), 
+ lyssensor(luxPin),
+ sensitivity(500),
+ counter(30000)
+ {}
 
+ //main loop
 
-  MotionSensor sensor(A2);
-int motionPin = A2;
-unsigned long lastMotionTime = 0;
-int lightPin = A0;
-int ledPin =  // ? 
-int PWMPin =  //?
+ void Microcontroller::loop() {
+  //check for bevægelse
+  if(motionsensor.isMotionDetected()){
+    resetCounter();
+  }
 
-  void setup(){
-    pinMode(motionPin, INPUT);
-    pinMode(ledPin, OUTPUT);
+void resetCounter(){
+    counterEnd = millis() + counter;
+  }
+  
+  unsigned long Microcontroller::getCounterremaining() const {
+    unsigned long lastMotiontime = millis();
+    if (lastMotiontime >= counterEnd) {
+      return 0;
+  }
 
   
-  }
-
-void loop() {
-  if(sensor.isMotionDetected() && ){ 
-    lastMotionTime = millis(); // Update 
-  }
-
-  if(millis() - lastMotionTime < 2000){
-      lysRegu.updateBrightness(); 
-  }
-  else {
-    analogWrite(pwmPin, 0); 
-  }
+ }
 
 }
+
+
+
+ 
