@@ -4,7 +4,7 @@ PORT = "/dev/tty.usbmodem11301"  # kommer an på system; på Windows typisk "COM
 BAUD = 9600
 
 class UARTReader: #Class kan ignores fordi det skal integreres efter def __init__, i class LSSController
-    def init(self, port=PORT, baud=BAUD):
+    def __init__(self, port=PORT, baud=BAUD):
         try:
             self.ser = serial.Serial(port, baud, timeout=1)
             self.sensors_ok = True
