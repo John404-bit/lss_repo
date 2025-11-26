@@ -1,6 +1,6 @@
 // Pin-definitioner
-#define LED_PIN 13        // Indbygget LED eller ekstern via pin 13
-#define PIR_PIN 2         // Motion sensor input (digital pin 2)
+#define LED_PIN 9        // Indbygget LED eller ekstern via pin 13
+#define PIR_PIN A2         // Motion sensor input (digital pin 2)
 #define LDR_PIN A0        // Lyssensor input (analog pin A0)
 
 void setup() {
