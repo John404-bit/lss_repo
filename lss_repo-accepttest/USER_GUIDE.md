@@ -20,6 +20,8 @@
 - **Low**: 33% brightness (20 mW)
 - **Medium**: 66% brightness (60 mW)  
 - **High**: 100% brightness (100 mW)
+- **Motion Detection**: LED turns on when motion detected, off after 10 seconds
+- **Difference from Auto**: Fixed brightness level (no light-based adjustment)
 
 ### Energy Savings
 The system calculates how much energy you save vs. running at 100% brightness 24/7:
@@ -70,12 +72,16 @@ Arduino Mega 2560
 **Arduino not detected?**
 - Check USB connection
 - Verify in Device Manager
-- Try Settings > Serial settings > Set COM port
+- Try Settings → Change COM port
 
 **LED not responding?**
 - Ensure system is powered on
-- Check sensor connections
-- Try Settings > Restart system
+- Check sensor connections (LDR on A0, PIR on A2, LED on pin 9)
+- Try Settings → Restart System
+
+**LED turns off unexpectedly?**
+- This is normal - LED auto-off after 10 seconds without motion
+- System stays on, LED turns back on when motion detected
 
 **Data not saving?**
 - Check file permissions in GUI folder

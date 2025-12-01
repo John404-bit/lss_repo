@@ -67,50 +67,45 @@ pip install psutil    # Detailed system info in System Information menu
 
 ### Core Functionality
 - **Power Control:** ON/OFF system power management
-- **Auto Mode:** Automatic brightness based on ambient light
-- **Manual Mode:** Direct control (LOW/MEDIUM/HIGH)
-- **Brightness Lock:** Prevent accidental brightness changes
+- **Auto Mode:** Automatic brightness adjustment based on ambient light
+- **Manual Mode:** Fixed brightness control (LOW/MEDIUM/HIGH) with motion detection
+- **Auto-off:** LED turns off after 10 seconds without motion (all modes)
 
 ### Monitoring & Data
-- **Real-time Status:** Power, mode, intensity, sensor readings
-- **Telemetry Display:** Categorized messages (Events/Sensors/Other)
+- **Real-time Status:** Power, mode, intensity, Arduino connection status
+- **Telemetry Display:** Categorized messages (Events/Sensors/Other) - toggle with SPACE
 - **Power Graphs:** Text-based hourly power usage visualization
-- **Data Export:** CSV and JSON export options
+- **Data Management:** View data, clear old data (keep last 7 days)
 - **Energy Savings:** Cost analysis in DKK (1.8 DKK/kWh)
 
-### Advanced Features
-- **System Information:** Uptime, versions, connection status
-- **Alert System:** Disconnect alerts, savings milestones
-- **Data Retention:** 30-day automatic data cleanup
-- **Calibration Wizard:** Guided lux sensor calibration
-- **Motion Sensitivity:** Configuration guidance
+### Additional Features
+- **System Information:** Uptime, versions, connection status, system stats
+- **COM Port Switching:** Change serial port without restarting GUI
+- **System Restart:** Power cycle Arduino without closing GUI
+- **Data Persistence:** Automatic CSV storage (30-day retention)
 
 ## GUI Navigation
 
 ### Keyboard Controls
 - **Arrow Keys (↑/↓):** Navigate menus
-- **ENTER:** Select menu option
-- **LEFT ARROW (←):** Go back
-- **SPACE:** Toggle status bar visibility
+- **RIGHT ARROW (→):** Select/confirm menu option
+- **LEFT ARROW (←):** Go back/cancel
+- **SPACE:** Toggle detailed status visibility (Events/Sensors/Other)
 - **ESC / q:** Quit (from main menu)
 
 ### Main Menu Structure
 ```
 Main Menu
+├── Power on / off
 ├── Settings >
-│   ├── Manual > (LOW/MEDIUM/HIGH + Brightness Lock)
+│   ├── Manual > (LOW/MEDIUM/HIGH)
 │   ├── Automatic >
-│   ├── Calibration Wizard >
-│   ├── Motion Sensitivity >
-│   ├── Restart System
-│   └── Serial settings >
+│   ├── Change COM port
+│   └── Restart System
 ├── Data >
 │   ├── View Monitoring Data
 │   ├── View Power Graphs
-│   └── Export Data >
-│       ├── Export as CSV (custom location)
-│       ├── Export as JSON
-│       └── Clear old data (keep last 7 days)
+│   └── Clear old data (keep last 7 days)
 ├── System Info >
 └── Help >
 ```

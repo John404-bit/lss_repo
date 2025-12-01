@@ -148,7 +148,6 @@ class LSSController:
         self.mode = "auto"
         self.intensity = "medium"
         self.power_on_time = None  # Track when system was powered on
-        self.brightness_locked = False  # Brightness override lock feature
 
         # sensor/state info from Arduino
         self.init_ok = False
@@ -826,20 +825,20 @@ class LSSApp:
                     sensors = list(self.ctrl.recent_sensors)
                     other = list(self.ctrl.recent_other)
                     
+                    print('\nEvents:')
                     if telemetry:
-                        print('\nEvents:')
                         for ts, ln in telemetry:
                             ln2 = ln.replace('\n', ' ').rstrip()
                             print(f'  [{ts}] ' + _colorize_tokens(ln2))
                     
+                    print('\nSensors:')
                     if sensors:
-                        print('\nSensors:')
                         for ts, ln in sensors:
                             ln2 = ln.replace('\n', ' ').rstrip()
                             print(f'  [{ts}] {ln2}')
                     
+                    print('\nOther:')
                     if other:
-                        print('\nOther:')
                         for ts, ln in other:
                             ln2 = ln.replace('\n', ' ').rstrip()
                             print(f'  [{ts}] {ln2}')
@@ -1002,10 +1001,8 @@ class LSSApp:
             options = [
                 "Manual >",
                 "Automatic >",
-                "Calibration Wizard >",
-                "Motion Sensitivity >",
-                "Restart System",
-                "Serial settings >",
+                "Change COM port >",
+                "Restart System >",
             ]
             choice = self.menu_select("Settings", options, allow_back=True)
 
@@ -1016,100 +1013,9 @@ class LSSApp:
             elif choice == 1:
                 self.menu_automatic()
             elif choice == 2:
-                self.menu_calibration_wizard()
+                self.menu_change_comport()
             elif choice == 3:
-                self.menu_motion_sensitivity()
-            elif choice == 4:
                 self.menu_restart()
-            elif choice == 5:
-                self.menu_serial_settings()
-
-    def menu_calibration_wizard(self):
-        """Guided calibration wizard for lux sensor."""
-        self.clear()
-        self.header("Calibration Wizard")
-        
-        print("This wizard will help you calibrate the ambient light sensor.")
-        print("\nStep 1: Measure minimum light level")
-        print("Cover the LDR sensor or turn off all lights, then press ENTER...")
-        input()
-        
-        # Request current LDR reading
-        self.ctrl.send_arduino("STATUS")
-        time.sleep(0.3)
-        
-        print("\nPlease note the LDR reading from Arduino output above.")
-        print("Enter the minimum lux value (e.g., 375): ", end='', flush=True)
-        min_lux_str = input().strip()
-        
-        if not min_lux_str.isdigit():
-            print("Invalid input. Calibration cancelled.")
-            self.wait_key()
-            return
-        
-        min_lux = int(min_lux_str)
-        
-        self.clear()
-        self.header("Calibration Wizard")
-        print(f"Minimum lux set to: {min_lux}")
-        print("\nStep 2: Measure maximum light level")
-        print("Shine a bright light on the LDR sensor, then press ENTER...")
-        input()
-        
-        self.ctrl.send_arduino("STATUS")
-        time.sleep(0.3)
-        
-        print("\nPlease note the LDR reading from Arduino output above.")
-        print("Enter the maximum lux value (e.g., 975): ", end='', flush=True)
-        max_lux_str = input().strip()
-        
-        if not max_lux_str.isdigit():
-            print("Invalid input. Calibration cancelled.")
-            self.wait_key()
-            return
-        
-        max_lux = int(max_lux_str)
-        
-        self.clear()
-        self.header("Calibration Wizard")
-        print(f"Minimum lux: {min_lux}")
-        print(f"Maximum lux: {max_lux}")
-        print()
-        print("NOTE: Arduino firmware currently uses hardcoded values (375-975).")
-        print("To apply these values, you need to update main.cpp:")
-        print(f"  Change: map(luxLevel, 375, 975, 255, 0)")
-        print(f"  To:     map(luxLevel, {min_lux}, {max_lux}, 255, 0)")
-        print()
-        print("Then recompile and upload the firmware.")
-        print("\nCalibration values recorded for reference.")
-        
-        self.wait_key()
-
-    def menu_motion_sensitivity(self):
-        """Configure motion detection sensitivity settings."""
-        self.clear()
-        self.header("Motion Sensitivity")
-        
-        print("Motion detection recalibration intervals:")
-        print("  - WITH motion detected: 2 seconds (faster response)")
-        print("  - WITHOUT motion: 5 seconds (normal)")
-        print()
-        print("These intervals are currently hardcoded in main.cpp.")
-        print()
-        print("To adjust sensitivity:")
-        print("  1. Edit main.cpp in the Arduino firmware")
-        print("  2. Locate the recalibration interval code:")
-        print("     unsigned long recalInterval = motionDetectedSinceLastUpdate ? 2000 : 5000;")
-        print("  3. Change the values (in milliseconds):")
-        print("     - First value (2000): interval with motion")
-        print("     - Second value (5000): interval without motion")
-        print("  4. Recompile and upload the firmware")
-        print()
-        print("Recommended ranges:")
-        print("  - With motion: 1000-3000 ms (1-3 seconds)")
-        print("  - Without motion: 3000-10000 ms (3-10 seconds)")
-        
-        self.wait_key()
 
     def menu_restart(self):
         """Restart the LSS system."""
@@ -1119,101 +1025,123 @@ class LSSApp:
         print("This will restart the LSS system.")
         print("Current state will be lost.")
         print()
-        print("Are you sure? (y/n): ", end='', flush=True)
         
-        confirm = input().strip().lower()
-        if confirm == 'y':
-            print("\nRestarting system...")
-            # Reset controller state
+        # Confirmation menu
+        options = ["Yes", "No (Cancel)"]
+        idx = 0
+        
+        while True:
+            self.clear()
+            self.header("Restart System - Confirmation")
+            print()
+            print("⚠️  This will restart the LSS system.")
+            print("    Current state will be lost.")
+            print()
+            print("Are you sure?")
+            print()
+            
+            for i, opt in enumerate(options):
+                if i == idx:
+                    print(f"  > {opt}")
+                else:
+                    print(f"    {opt}")
+            
+            print()
+            print("Use ↑/↓ to select, → to confirm, ← to cancel")
+            
+            key = self.read_key()
+            if key == "UP" and idx > 0:
+                idx -= 1
+            elif key == "DOWN" and idx < len(options) - 1:
+                idx += 1
+            elif key == "RIGHT":
+                break
+            elif key == "LEFT":
+                idx = 1  # Cancel
+                break
+        
+        self.clear()
+        self.header("Restart System")
+        print()
+        
+        if idx == 0:  # Yes
+            print("Restarting Arduino...")
+            print()
+            
+            # Power off
+            try:
+                self.ctrl.send_arduino("POWER OFF")
+                time.sleep(0.5)
+                print("✓ Arduino powered off")
+            except Exception as e:
+                print(f"✗ Could not communicate with Arduino: {e}")
+                print()
+                self.wait_key()
+                return
+            
+            # Reset local controller state
             self.ctrl.power_on = False
             self.ctrl.mode = "auto"
             self.ctrl.intensity = "medium"
             self.ctrl.initialised = False
-            self.ctrl.brightness_locked = False
             self.ctrl.power_on_time = None
             
-            # Send power off to Arduino
+            # Power on
+            time.sleep(0.5)
             try:
-                self.ctrl.send_arduino("POWER OFF")
-                time.sleep(0.2)
-            except Exception:
-                pass
-            
-            print("System restarted. Use main menu to power on again.")
-        else:
-            print("\nCancelled.")
-        
-        self.wait_key()
-
-    def menu_serial_settings(self):
-        options = [
-            "Set COM port (type)",
-            "Reconnect (try current)",
-        ]
-        choice = self.menu_select("Serial settings", options, allow_back=True)
-
-        if choice == -1:
-            return
-
-        if choice == 0:
-            # Ask user for COM port number only (blank to cancel)
-            self.clear()
-            self.header("Set COM port")
-            print("Enter COM port number (e.g. 9 for COM9), LEFT arrow cancels while typing:")
-            # Read numeric input with ability to cancel using LEFT arrow
-            portnum = self._read_numeric_input_with_cancel()
-            if portnum is None:
-                print("Cancelled.")
+                self.ctrl.send_arduino("POWER ON")
+                time.sleep(0.5)
+                print("✓ Arduino powered on")
+            except Exception as e:
+                print(f"✗ Could not communicate with Arduino: {e}")
+                print()
                 self.wait_key()
                 return
-            port = f"COM{int(portnum)}"
-            try:
-                self.ctrl.set_port(port, BAUD)
-                print(f"Set port to {port}")
-            except Exception as e:
-                print(f"Could not set port: {e}")
-            self.wait_key()
-            return
+            
+            # Update local state
+            self.ctrl.power_on = True
+            self.ctrl.initialised = True
+            self.ctrl.power_on_time = datetime.now()
+            
+            print()
+            print("✓ Restart completed successfully!")
+            print("System is now running in AUTO mode.")
+        else:
+            print("Restart cancelled.")
+        
+        print()
+        self.wait_key()
 
-        if choice == 1:
-            # Reconnect attempt
-            self.clear()
-            self.header("Reconnect")
-            # re-set same port to force reopen
-            try:
-                self.ctrl.set_port(ARDUINO_PORT, BAUD)
-                print("Reconnect attempted.")
-            except Exception as e:
-                print(f"Reconnect failed: {e}")
+    def menu_change_comport(self):
+        """Change COM port setting."""
+        self.clear()
+        self.header("Change COM port")
+        print("Enter COM port number (e.g. 9 for COM9), LEFT arrow cancels while typing:")
+        # Read numeric input with ability to cancel using LEFT arrow
+        portnum = self._read_numeric_input_with_cancel()
+        if portnum is None:
+            print("Cancelled.")
             self.wait_key()
             return
+        port = f"COM{int(portnum)}"
+        try:
+            self.ctrl.set_port(port, BAUD)
+            print(f"✓ Port changed to {port}")
+        except Exception as e:
+            print(f"✗ Could not set port: {e}")
+        self.wait_key()
 
     def menu_manual(self):
         while True:
-            lock_status = "LOCKED" if self.ctrl.brightness_locked else "UNLOCKED"
             options = [
                 "Low",
                 "Medium",
                 "High",
-                f"Brightness Lock: {lock_status}",
             ]
             choice = self.menu_select("Manual – choose light intensity", options, allow_back=True)
 
             if choice == -1:
                 return
-            
-            if choice == 3:
-                # Toggle brightness lock
-                self.ctrl.brightness_locked = not self.ctrl.brightness_locked
-                continue
-
-            # Check if locked
-            if self.ctrl.brightness_locked:
-                self.clear()
-                self.header("Manual – choose light intensity")
-                print("Brightness is LOCKED. Unlock it first to change intensity.")
-                self.wait_key()
-                continue
 
             mapping = {0: "low", 1: "medium", 2: "high"}
             level = mapping[choice]
@@ -1261,7 +1189,7 @@ class LSSApp:
             options = [
                 "View Monitoring Data",
                 "View Power Graphs",
-                "Export Data >",
+                "Clear old data (keep last 7 days)",
             ]
             choice = self.menu_select("Data", options, allow_back=True)
             
@@ -1272,7 +1200,7 @@ class LSSApp:
             elif choice == 1:
                 self.submenu_view_graphs()
             elif choice == 2:
-                self.submenu_export_data()
+                self.clear_old_data()
 
     def submenu_view_data(self):
         def _render_data():
@@ -1401,90 +1329,6 @@ class LSSApp:
         
         self.wait_key()
 
-    def submenu_export_data(self):
-        """Export data submenu with options for CSV, JSON, and clearing data."""
-        while True:
-            options = [
-                "Export as CSV (custom location)",
-                "Export as JSON",
-                "Clear old data (keep last 7 days)",
-            ]
-            choice = self.menu_select("Export Data", options, allow_back=True)
-            
-            if choice == -1:
-                break
-            elif choice == 0:
-                self.export_csv_custom()
-            elif choice == 1:
-                self.export_json()
-            elif choice == 2:
-                self.clear_old_data()
-
-    def export_csv_custom(self):
-        """Export CSV to a custom location."""
-        self.clear()
-        self.header("Export as CSV")
-        
-        print("Current data file: lss_power_log.csv")
-        print("\nEnter destination path (e.g., C:\\Users\\YourName\\Desktop\\export.csv)")
-        print("or press ENTER to cancel:")
-        
-        dest = input("> ").strip()
-        if not dest:
-            print("Cancelled.")
-            self.wait_key()
-            return
-        
-        try:
-            shutil.copy("lss_power_log.csv", dest)
-            print(f"\nSuccessfully exported to: {dest}")
-        except Exception as e:
-            print(f"\nError exporting file: {e}")
-        
-        self.wait_key()
-
-    def export_json(self):
-        """Export data as JSON format."""
-        self.clear()
-        self.header("Export as JSON")
-        
-        data = self.ctrl.get_data()
-        if not data:
-            print("No data to export.")
-            self.wait_key()
-            return
-        
-        # Convert to JSON-friendly format
-        json_data = {
-            "export_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "gui_version": self.ctrl.gui_version,
-            "total_samples": len(data),
-            "data": [
-                {
-                    "timestamp": ts,
-                    "power_watts": val,
-                    "power_milliwatts": val * 1000
-                }
-                for ts, val in data
-            ]
-        }
-        
-        print("Enter destination path (e.g., C:\\Users\\YourName\\Desktop\\export.json)")
-        print("or press ENTER to save as 'lss_export.json' in current directory:")
-        
-        dest = input("> ").strip()
-        if not dest:
-            dest = "lss_export.json"
-        
-        try:
-            with open(dest, 'w') as f:
-                json.dump(json_data, f, indent=2)
-            print(f"\nSuccessfully exported {len(data)} samples to: {dest}")
-        except Exception as e:
-            print(f"\nError exporting JSON: {e}")
-        
-        self.wait_key()
-
     def clear_old_data(self):
         """Clear data older than 7 days."""
         self.clear()
@@ -1569,7 +1413,6 @@ class LSSApp:
         print(f"Power Status:          {'ON' if self.ctrl.power_on else 'OFF'}")
         print(f"Operating Mode:        {self.ctrl.mode.upper()}")
         print(f"LED Intensity:         {self.ctrl.intensity.upper()}")
-        print(f"Brightness Lock:       {'ENABLED' if self.ctrl.brightness_locked else 'DISABLED'}")
         
         # Uptime
         if self.ctrl.power_on_time:

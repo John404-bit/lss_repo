@@ -7,12 +7,13 @@ An intelligent LED lighting control system that automatically adjusts brightness
 LSS combines Arduino firmware with a Python GUI to create an adaptive lighting system. The system monitors ambient light levels via an LDR sensor and motion via a PIR sensor, then automatically adjusts LED brightness for optimal energy efficiency.
 
 **Key Features:**
-- Automatic brightness adjustment (375-975 lux range)
-- Motion-aware recalibration (2s with motion, 5s without)
-- Manual control modes (LOW/MEDIUM/HIGH)
+- Automatic brightness adjustment based on ambient light (375-975 lux range)
+- Manual control modes (LOW/MEDIUM/HIGH) with motion detection
+- Auto-off after 10 seconds without motion (all modes)
+- Motion-aware recalibration in auto mode (2s with motion, 5s without)
 - Real-time power monitoring and energy savings tracking
-- Windows-based terminal GUI
-- CSV data logging with visualization
+- Windows-based terminal GUI with live status updates
+- CSV data logging with 30-day retention
 
 ## Project Structure
 
@@ -74,26 +75,29 @@ lss_repo-accepttest/
    ```
 
 4. **Initial Setup:**
-   - Power ON the system from main menu
-   - System defaults to AUTO mode
+   - If Arduino isn't auto-detected, go to Settings → Change COM port
+   - Power ON the system from main menu (defaults to AUTO mode)
    - LED brightness adjusts automatically based on ambient light
-   - LED turns off after 10 seconds without motion (AUTO mode only - system stays on)
+   - LED turns off after 10 seconds without motion in all modes
+   - Press SPACE in menus to toggle detailed status visibility
 
 ## System Architecture
 
 ### Arduino Firmware (`/LSS`)
 - **Main Loop:** Reads sensors, processes commands, controls LED
-- **Auto Mode:** 5-second recalibration (2s with motion detected)
-- **Auto LED Off:** LED turns off after 10 seconds without motion (AUTO mode only, system stays powered on)
+- **Auto Mode:** Automatic brightness adjustment based on ambient light (recalibrates every 2s with motion, 5s without)
+- **Manual Modes:** Fixed brightness levels (LOW/MEDIUM/HIGH) with motion detection
+- **Auto LED Off:** LED turns off after 10 seconds without motion (all modes, system stays powered on)
+- **Motion Detection:** Only active when system is powered on
 - **PWM Control:** Inversely mapped to lux (375-975 range → 255-0 PWM)
 - **Serial Protocol:** 9600 baud, newline-terminated commands
 - **Memory:** ~8KB RAM, optimized for ATmega2560
 
 ### Python GUI (`/GUI`)
-- **Architecture:** Background serial reader + terminal UI
-- **Display:** Status bar, real-time telemetry, power graphs
-- **Data Logging:** Persistent CSV storage (30-day retention)
-- **Features:** Manual/auto modes, brightness lock, export tools, alerts
+- **Architecture:** Background serial reader + terminal UI with live updates
+- **Display:** Categorized telemetry (Events/Sensors/Other), power graphs
+- **Data Logging:** Persistent CSV storage (30-day retention, 10s sampling)
+- **Features:** Manual/auto modes, COM port switching, data viewing, system restart
 
 ## Usage
 

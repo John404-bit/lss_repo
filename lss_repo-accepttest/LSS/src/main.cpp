@@ -14,7 +14,8 @@ unsigned long lastAutoUpdate = 0;
 bool lastMotionState = false;
 bool motionDetectedSinceLastUpdate = false;
 unsigned long lastMotionTime = 0;
-const unsigned long AUTO_OFF_DELAY = 10000; // 10 seconds without motion
+const unsigned long AUTO_OFF_DELAY = 10000; // 10 seconds without motion (adjustable timer)
+BrightnessLevel currentManualLevel = _MEDIUM; // Track manual brightness level
 
 void setup() {
   Serial.begin(9600);
@@ -60,6 +61,8 @@ void loop() {
           } else {
             manualOverride = true;
             autoMode = false;
+            currentManualLevel = _LOW; // Store manual level
+            lastMotionTime = millis(); // Reset timer when setting manual mode
             controller.manuelTurnOn(_LOW);
             Serial.println("INTENSITY LOW OK");
           }
@@ -70,6 +73,8 @@ void loop() {
           } else {
             manualOverride = true;
             autoMode = false;
+            currentManualLevel = _MEDIUM; // Store manual level
+            lastMotionTime = millis(); // Reset timer when setting manual mode
             controller.manuelTurnOn(_MEDIUM);
             Serial.println("INTENSITY MEDIUM OK");
           }
@@ -80,6 +85,8 @@ void loop() {
           } else {
             manualOverride = true;
             autoMode = false;
+            currentManualLevel = _HIGH; // Store manual level
+            lastMotionTime = millis(); // Reset timer when setting manual mode
             controller.manuelTurnOn(_HIGH);
             Serial.println("INTENSITY HIGH OK");
           }
@@ -105,11 +112,10 @@ void loop() {
     }
   }
   
-  if (!manualOverride && autoMode) {
-    // Check and report motion detection only on state change (no spam)
-    // Method: Detects LOW->HIGH transition only (motion start, not continuous)
-    // This prevents flooding serial with "Motion detected" while person is moving
-    // PIR sensor hardware controls actual sensitivity (adjust trim pot on sensor)
+  // Only check motion and control LED when system is powered on
+  if (powerOn) {
+    // Check motion detection for ALL modes (auto and manual)
+    // Motion detection resets the timer regardless of mode
     bool currentMotionState = (digitalRead(MOTIONPIN) == HIGH);
     if (currentMotionState && !lastMotionState) {
       Serial.println("Motion detected");
@@ -118,15 +124,26 @@ void loop() {
       lastMotionTime = millis(); // Reset inactivity timer
     }
     lastMotionState = currentMotionState;
-    
-    // Auto LED off after 10 seconds of no motion (ONLY in auto mode)
-    // System stays powered on, only LED turns off
-    if (powerOn && autoMode && !manualOverride && (millis() - lastMotionTime >= AUTO_OFF_DELAY)) {
-      controller.manuelTurnOn(BrightnessLevel(0));
+  }
+  
+  // Auto LED off after 10 seconds of no motion (ALL MODES)
+  // System stays powered on, only LED turns off
+  if (powerOn && (millis() - lastMotionTime >= AUTO_OFF_DELAY)) {
+    controller.manuelTurnOn(BrightnessLevel(0));
+    // Only print message once when LED turns off (avoid spam)
+    static bool ledWasOn = true;
+    if (ledWasOn) {
       Serial.println("AUTO LED OFF - No motion detected for 10 seconds");
-      // Don't reset timer - LED stays off until motion detected
+      ledWasOn = false;
     }
-    
+    // Don't reset timer - LED stays off until motion detected
+  } else {
+    static bool ledWasOn = false;
+    ledWasOn = true;
+  }
+  
+  // Auto mode brightness recalibration
+  if (!manualOverride && autoMode) {
     // Auto mode recalibrates LED brightness
     // Faster recalibration (2s) when motion detected, otherwise 5s
     // Only update if there has been recent motion (within AUTO_OFF_DELAY)
@@ -159,6 +176,11 @@ void loop() {
       
       lastAutoUpdate = millis();
     }
+  }
+  // Manual mode - restore brightness level when motion detected
+  else if (manualOverride && (millis() - lastMotionTime < AUTO_OFF_DELAY)) {
+    // Re-apply manual brightness to ensure LED turns back on at set level
+    controller.manuelTurnOn(currentManualLevel);
   }
   
   delay(50);
