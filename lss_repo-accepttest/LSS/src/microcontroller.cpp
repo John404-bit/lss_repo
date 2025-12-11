@@ -62,7 +62,7 @@ bool Microcontroller::isLightOn() {
   return light.isOn();
 }
 
-// Manual brightness control - set light to fixed brightness level
+//Manual brightness control - set light to fixed brightness level
 void Microcontroller::manuelTurnOn(BrightnessLevel level) {
   light.manuelTurnOn(level);
 }
