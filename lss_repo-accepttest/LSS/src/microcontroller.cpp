@@ -22,7 +22,7 @@
     resetCounter();
     light.turnOn();
   }
-    //Hvis der er bevægelse reguler lys
+    //If there is movement then regulate light
     if(getCounterRemaining() > 0) {
       int rawLux = lyssensor.getLuxLevel();
       int lux = constrain(rawLux, 0 , 1023);
